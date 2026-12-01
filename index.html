@@ -59,6 +59,13 @@
   #picker .opt.current { background:var(--main); border-color:var(--main); color:#fff; }
   #picker .close { margin-top:14px; font:inherit; padding:8px 18px; border-radius:8px; border:1px solid #bbb; background:#f4f4f4; cursor:pointer; }
 
+  .chart { margin-top:22px; padding-top:18px; border-top:2px dashed #d9d2c0; }
+  .nums { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:8px; }
+  .num { border:2px solid #e6dfce; border-radius:14px; background:#fffdf8; text-align:center; padding:8px 2px; min-height:76px; }
+  .num b { display:block; font-size:1.7rem; line-height:1.2; color:#1f2a37; }
+  .num span { display:block; font-size:.95rem; line-height:1.25; color:#4b5563; }
+  .num.liong { grid-column:5; border-color:#e67e22; background:#fff5ea; }
+  @media (max-width:700px) { .nums { grid-template-columns:repeat(5,minmax(0,1fr)); } .num { grid-column:auto; } .num.liong { grid-column:4 / span 2; } }
   footer { margin-top:30px; font-size:.9rem; color:#7f8c8d; text-align:center; }
 </style>
 </head>
@@ -106,6 +113,7 @@
       </div>
     </div>
     <div class="hint">* 點黑色框框選小時(1–12)和分鐘(00–59)。</div>
+    <div class="chart"><div class="nums" id="nums" aria-label="數字對照"></div></div>
   </section>
 
 </div>
@@ -130,6 +138,26 @@ const WEEKS   = ["一", "二", "三", "四", "五", "六", "日"];
 const WEATHER = ["熱", "冷", "涼", "燒暖", "好", "濕", "翕"];
 const HOURS   = Array.from({length: 12}, (_, i) => String(i + 1));
 const MINUTES = Array.from({length: 60}, (_, i) => String(i).padStart(2, "0"));
+
+/* 數字檢索圖:0–10 與「兩」的讀音依教育部臺灣客語辭典(2026-12-01 查);11、12、20–22 由單字組成 */
+const NUMS = {
+  hl: { d: ["lang","rhid","ngi+","samˋ","siˇ","ngˊ","liug","cid","bad","giuˊ"], ten: "shibˋ", liong: "liongˊ" },
+  sx: { d: ["langˇ","idˋ","ngi","samˊ","xi","ngˋ","liugˋ","qidˋ","badˋ","giuˋ"], ten: "siib", liong: "liongˋ" }
+};
+function renderNums() {
+  const n = NUMS[state.dialect], d = n.d, t = n.ten;
+  const card = (num, py, cls) => {
+    const e = document.createElement("div"); e.className = "num" + (cls ? " " + cls : "");
+    const b = document.createElement("b"); b.textContent = num;
+    const s = document.createElement("span"); s.textContent = py;
+    e.append(b, s); return e;
+  };
+  const cells = d.map((py, i) => card(i, py));
+  cells.push(card(10, t), card(11, t + " " + d[1]), card(12, t + " " + d[2]), card("2點", "兩 " + n.liong, "liong"));
+  const twenty = [card(20, d[2] + " " + t), card(21, d[2] + " " + t + " " + d[1]), card(22, d[2] + " " + t + " " + d[2])];
+  twenty[0].style.gridColumnStart = window.innerWidth > 700 ? "1" : "auto";
+  document.getElementById("nums").replaceChildren(...cells, ...twenty);
+}
 
 const state = { day: 0, week: 0, weather: 0, hour: 0, minute: 0, dialect: "hl" };
 const pre = () => state.dialect === "sx" ? "sx_" : "";   // 四縣音檔都加 sx_ 開頭
@@ -191,9 +219,10 @@ function render() {
   const w = document.getElementById("s-weather");
   w.replaceChildren(text("今晡日"), text("天時當"), slot("天氣", WEATHER, "weather", "weather"));
   const t = document.getElementById("s-time");
-  const whole = MINUTES[state.minute] === "00";   // 整點:不接「分」,改接「整」
+  const whole = MINUTES[state.minute] === "00";   // 整點:後面不接「分」,也不加「整」(教師 2026-12-01)
   t.replaceChildren(text("這下係"), slot("小時", HOURS, "hour", "time"), text("點"),
-    slot("分鐘", MINUTES, "minute", "time"), text(whole ? "整" : "分"));
+    slot("分鐘", MINUTES, "minute", "time"), ...(whole ? [] : [text("分")]));
+  renderNums();
 }
 
 /* ---------- 選擇面板 ---------- */
