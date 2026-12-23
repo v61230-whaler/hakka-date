@@ -89,6 +89,9 @@
   .unit .hz { min-height:90px; display:flex; align-items:center; }
   /* 手機:日期、天氣句縮成一行(教師 2026-12-20) */
   @media (max-width:600px) { .card { padding:18px 14px; } .sentence { flex-wrap:nowrap; gap:6px; font-size:1.5rem; } .unit .py { font-size:.85rem; } .slot { min-width:0; min-height:62px; padding:4px 8px; border-width:2px; } .unit .hz { min-height:62px; } }
+  /* 手機:日期、天氣句排一行,太寬由 fit() 自動縮小,不超出卡片(教師 2026-12-23:學生反映超版) */
+  .line > .sentence { min-width:0; max-width:100%; }
+  .unit { flex:none; }
   footer { margin-top:30px; font-size:.9rem; color:#7f8c8d; text-align:center; }
 </style>
 </head>
@@ -348,7 +351,21 @@ function render() {
   renderNums();
   renderClock();
   renderReading();
+  fit();
 }
+function fit() {   // 句子比卡片寬就整句等比例縮小
+  for (const id of ["s-date", "s-weather"]) {
+    const e = document.getElementById(id);
+    e.style.zoom = ""; e.style.width = "";
+    const room = e.parentElement.clientWidth;
+    e.style.flexWrap = "nowrap"; e.style.width = "max-content"; e.style.maxWidth = "none"; e.style.flex = "none";
+    const need = e.getBoundingClientRect().width;
+    e.style.flexWrap = e.style.width = e.style.maxWidth = e.style.flex = "";
+    if (window.innerWidth <= 600 && need > room) e.style.zoom = Math.floor(room / need * 980) / 1000;
+  }
+}
+window.addEventListener("resize", fit);
+document.fonts?.ready.then(fit);
 
 /* ---------- 選擇面板 ---------- */
 const picker = document.getElementById("picker");
